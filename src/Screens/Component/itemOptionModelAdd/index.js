@@ -49,7 +49,11 @@ import Modal from 'react-native-modal';
 import RenderHtml from 'react-native-render-html';
 import useTranslation from '../../../Hooks/useTranslation';
 import { useAppTheme } from '../../../Hooks/useAppTheme';
-import { emptyBogoFields, sameBogoGroup } from '../../../utility/bogoUtils'; // adjust path to match your project structure
+import {
+  emptyBogoFields,
+  sameBogoGroup,
+  pickBogoFields,
+} from '../../../utility/bogoUtils'; // adjust path to match your project structure
 // create a component
 const OptionModelAdd = props => {
   const { width, height } = useWindowDimensions();
@@ -790,6 +794,7 @@ const OptionModelAdd = props => {
       ...emptyBogoFields(),
       bogo_group_id: dish_val.bogo_group_id || null,
       is_bogo_main: dish_val.is_bogo_main || false,
+      ...pickBogoFields(dish_val),
     };
 
     let optionsarray = new Array();
@@ -1022,6 +1027,7 @@ const OptionModelAdd = props => {
       ...emptyBogoFields(),
       bogo_group_id: dish_val.bogo_group_id || null,
       is_bogo_main: dish_val.is_bogo_main || false,
+      ...pickBogoFields(dish_val),
     };
     let optionsarray = new Array();
     let choicesarray = new Array();

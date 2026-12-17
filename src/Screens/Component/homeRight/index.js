@@ -58,7 +58,7 @@ import ServiceTypeSelector from '../../../utility/ServiceTypeSelector';
 import {
   isBogoGroupItem,
   canRemoveBogoItem,
-  resyncBogoGroup,
+  // resyncBogoGroup, // not used: no frontend repricing
 } from '../../../utility/bogoUtils';
 import { Inter } from '../../../Constants/Fonts';
 
@@ -1102,7 +1102,7 @@ const HomeRight = props => {
       showToastMsg('Remove the offer item first');
       return;
     }
-    const groupId = target?.bogo_group_id || null;
+    // const groupId = target?.bogo_group_id || null;
 
     cart[index].dish[dishindex].data.splice(dishdataindex, 1);
 
@@ -1123,7 +1123,7 @@ const HomeRight = props => {
     // Re-decide the BOGO winner for whatever's left in the group — if the
     // group is now down to 1 (or 0) members, the survivor goes back to
     // full price instead of staying stuck at its old discounted price.
-    cart = resyncBogoGroup(cart, groupId);
+    // cart = resyncBogoGroup(cart, groupId);
 
     props.updateCartDetails(cart);
     calCartTotal(cart, props.activeBusiness);
@@ -2683,7 +2683,8 @@ const HomeRight = props => {
                               {activeBusiness != null
                                 ? activeBusiness.currency_symbol
                                 : null}
-                              {dish.total}
+                              {/* {dish.total} */}
+                              {Number(dish.total || 0).toFixed(2)}
                             </Text>
                           </View>
 

@@ -11,6 +11,7 @@ import { postWithToken } from '../../Service/service';
 import useTranslation from '../../Hooks/useTranslation';
 import { useAppTheme } from '../../Hooks/useAppTheme';
 import { Inter } from '../../Constants/Fonts';
+import { getBogoCompanionPricing } from '../../utility/bogoPricing';
 
 // A companion dish "has real options" if it carries at least one option
 // group with at least one selectable choice — same test used for menu
@@ -76,6 +77,7 @@ const OfferDealSection = forwardRef(
 
             postWithToken(baseUrl, 'get-buy-one-get-one-dish-list', { lang_id: langId, type: orderType, dish_id: offerDish.id }, userToken)
                 .then(response => {
+                    console.log('BOGO RESPONSE', JSON.stringify(response, null, 2));
                     const freeDishes = response?.status === true && Array.isArray(response.data) ? response.data : [];
                     const offerMeta = response?.status === true ? response.offer || null : null;
                     setFreeItemModal(prev => ({ ...prev, isLoading: false, freeDishes, offerMeta }));
@@ -249,7 +251,8 @@ const OfferDealSection = forwardRef(
                                     >
                                         {row.map((freeDish, indexInRow) => {
                                             const isChecked = selectedFreeItems[freeDish.id] != null;
-                                            const originalPrice = Number(freeDish.delprice ?? 0);
+                                            // const originalPrice = Number(freeDish.delprice ?? 0);
+                                            const pricing = getBogoCompanionPricing(freeDish);
                                             const dishHasOptions = hasRealOptions(freeDish);
                                             return (
                                                 <TouchableOpacity
@@ -289,9 +292,17 @@ const OfferDealSection = forwardRef(
                                                             </Text>
                                                         ) : null}
                                                         <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', marginTop: responsiveHeight(0.6), marginBottom: responsiveHeight(0.9) }}>
-                                                            <Text style={{ fontSize: responsiveFontSize(1.2), color: theme.primary, fontWeight: '700' }}>
+                                                            {/* <Text style={{ fontSize: responsiveFontSize(1.2), color: theme.primary, fontWeight: '700' }}>
                                                                 {activeBusiness?.currency_symbol}{originalPrice.toFixed(2)}
+                                                            </Text> */}
+                                                            <Text style={{ fontSize: responsiveFontSize(1.2), color: theme.primary, fontWeight: '700' }}>
+                                                                {activeBusiness?.currency_symbol}{pricing.price.toFixed(2)}
                                                             </Text>
+                                                            {pricing.isDiscounted ? (
+                                                                <Text style={{ fontSize: responsiveFontSize(1), color: '#999', textDecorationLine: 'line-through', marginLeft: 6 }}>
+                                                                    {activeBusiness?.currency_symbol}{pricing.delprice.toFixed(2)}
+                                                                </Text>
+                                                            ) : null}
                                                         </View>
                                                     </View>
 

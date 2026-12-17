@@ -6,7 +6,7 @@ import {
     TouchableOpacity,
     useWindowDimensions,
     StyleSheet,
-    Platform,
+    Platform,   
     Modal,
     PermissionsAndroid
 } from 'react-native';
@@ -1208,4 +1208,4 @@ const getStyles = (theme) => StyleSheet.create({
         fontWeight: '700',
         fontSize: 16,
     },
-});
+}); 

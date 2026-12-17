@@ -58,11 +58,15 @@ import { useAppTheme } from '../../Hooks/useAppTheme';
 import SelectUsbPrinter from '../Component/selectusbprinter';
 import OfferDealSection from './OfferDealSection';
 import {
-  syncBogoPricingInCart,
+  // syncBogoPricingInCart, // not used: the API sends the discounted price
   tagLastDataEntryForDish,
   emptyBogoFields,
   sameBogoGroup,
+  canRemoveBogoItem,
+  getCompanionBogoFields,
+  pickBogoFields,
 } from '../../utility/bogoUtils';
+import { getBogoCompanionPricing } from '../../utility/bogoPricing';
 
 const WEEKDAY_NAMES = [
   'Sunday',
@@ -1085,6 +1089,7 @@ const Home = ({ props, route, navigation }) => {
       ...emptyBogoFields(),
       bogo_group_id: dishItem.bogo_group_id || null,
       is_bogo_main: dishItem.is_bogo_main || false,
+      ...pickBogoFields(dishItem),
     };
 
     let optionsarray = new Array();
@@ -1385,6 +1390,15 @@ const Home = ({ props, route, navigation }) => {
     const index = CheckAddtoCart(dish.id, parent_index, cart);
     if (index === -1) return;
 
+    // BOGO ordered removal: the main item can't go while its discounted
+    // item is still in the cart.
+    const bogoLines = cart[parent_index].dish[index].data;
+    const bogoTarget = bogoLines[bogoLines.length - 1];
+    if (bogoTarget && !canRemoveBogoItem(cart, bogoTarget)) {
+      showToastMsg('Remove the offer item first');
+      return;
+    }
+
     cart[parent_index].dish[index].quantity =
       parseInt(cart[parent_index].dish[index].quantity, 10) - 1;
 
@@ -1545,7 +1559,7 @@ const Home = ({ props, route, navigation }) => {
     if (!activeBusiness || !selections || selections.length === 0) return;
 
     let cart = JSON.parse(JSON.stringify(CartDish.list || []));
-    const discount = Number(offerMeta?.discount ?? 0);
+    // const discount = Number(offerMeta?.discount ?? 0);
     const bogoGroupId = `bogo-${offerDish.id}-${Date.now()}-${Math.random()
       .toString(36)
       .substring(2, 7)}`;
@@ -1563,15 +1577,20 @@ const Home = ({ props, route, navigation }) => {
     selections.forEach(({ dish: freeDish, quantity }) => {
       const normalizedFreeDish = normalizeDealDish(freeDish);
       const qtyToAdd = Math.max(1, parseInt(quantity, 10) || 1);
-      const listPrice = Number(
-        freeDish.offerprice ?? freeDish.delprice ?? freeDish.price ?? 0,
-      );
+      // const listPrice = Number(
+      //   freeDish.offerprice ?? freeDish.delprice ?? freeDish.price ?? 0,
+      // );
+      const pricing = getBogoCompanionPricing(freeDish);
       const payload = {
         ...normalizedFreeDish,
-        price: listPrice,
-        delprice: listPrice,
+        // price: listPrice,
+        // delprice: listPrice,
+        price: pricing.price,
+        delprice: pricing.delprice,
         isDealDish: true,
+        dealOfferMeta: offerMeta || null,
         bogo_group_id: bogoGroupId,
+        ...getCompanionBogoFields(pricing, offerMeta),
       };
       for (let i = 0; i < qtyToAdd; i++) {
         const result = addDishToCartArray(cart, payload);
@@ -1580,12 +1599,12 @@ const Home = ({ props, route, navigation }) => {
     });
 
     // Single source of truth decides who actually gets the discount.
-    cart = syncBogoPricingInCart(
-      cart,
-      bogoGroupId,
-      discount,
-      offerMeta?.offer_name,
-    );
+    // cart = syncBogoPricingInCart(
+    //   cart,
+    //   bogoGroupId,
+    //   discount,
+    //   offerMeta?.offer_name,
+    // );
 
     commitCart(cart);
   };
@@ -1612,25 +1631,30 @@ const Home = ({ props, route, navigation }) => {
     });
     updateCartDetailsFromChild(cart);
 
-    pendingBogoCompanionRef.current = {
-      groupId: bogoGroupId,
-      discount: Number(offerMeta?.discount ?? 0),
-      offerName: offerMeta?.offer_name,
-    };
+    // pendingBogoCompanionRef.current = {
+    //   groupId: bogoGroupId,
+    //   discount: Number(offerMeta?.discount ?? 0),
+    //   offerName: offerMeta?.offer_name,
+    // };
 
     const normalizedFreeDish = normalizeDealDish(freeDish);
-    const listPrice = Number(
-      freeDish.offerprice ?? freeDish.delprice ?? freeDish.price ?? 0,
-    );
+    // const listPrice = Number(
+    //   freeDish.offerprice ?? freeDish.delprice ?? freeDish.price ?? 0,
+    // );
+    const pricing = getBogoCompanionPricing(freeDish);
 
     setOptionItem({
       dish: {
         ...normalizedFreeDish,
-        price: listPrice,
-        delprice: listPrice,
+        // price: listPrice,
+        // delprice: listPrice,
+        price: pricing.price,
+        delprice: pricing.delprice,
         isDealDish: true,
+        dealOfferMeta: offerMeta || null,
         bogo_group_id: bogoGroupId,
-        is_bogo_main: false,
+        // is_bogo_main: false,
+        ...getCompanionBogoFields(pricing, offerMeta),
       },
       CartDish: cart,
       type: 0,
@@ -1652,11 +1676,11 @@ const Home = ({ props, route, navigation }) => {
   // freshly-built cart array itself rather than reading back from
   // React/Redux state (which could still be stale at this exact point).
   const updateCartDetailsFromChild = cart => {
-    if (pendingBogoCompanionRef.current) {
-      const { groupId, discount, offerName } = pendingBogoCompanionRef.current;
-      pendingBogoCompanionRef.current = null;
-      cart = syncBogoPricingInCart(cart, groupId, discount, offerName);
-    }
+    // if (pendingBogoCompanionRef.current) {
+    //   const { groupId, discount, offerName } = pendingBogoCompanionRef.current;
+    //   pendingBogoCompanionRef.current = null;
+    //   cart = syncBogoPricingInCart(cart, groupId, discount, offerName);
+    // }
     setCartDish({ isLoading: false, list: cart });
     dispatch(setCartDetails(cart));
     setData('cartDetails', JSON.stringify(cart));

@@ -9,6 +9,10 @@
 // than the main/offer dish, so group membership has to be found by
 // walking the whole tree instead of filtering one flat array).
 //
+// OUTDATED: the discount rules in this recap are no longer used for pricing.
+// The API now sends the discounted price, so nothing is calculated on the
+// frontend. Only grouping + ordered-removal rules below are still in use.
+//
 // Rule recap:
 //  - Every line that belongs to one BOGO "round" shares a bogo_group_id.
 //  - Of all members currently in a group, whichever ONE has the lowest
@@ -56,6 +60,7 @@ export const findBogoGroupEntries = (cart, groupId) => {
   return found;
 };
 
+/* OLD: frontend BOGO price calculation (API sends the price now).
 const round2 = n => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 
 const stampBogoBase = d => {
@@ -129,6 +134,8 @@ export const resyncBogoGroup = (cart, groupId) => {
   );
 };
 
+*/
+
 export const isBogoGroupItem = entry => !!entry?.bogo_group_id;
 
 // Ordered-removal guard: discounted line can always go; a full-price
@@ -170,4 +177,29 @@ export const emptyBogoFields = () => ({
   bogo_offer_name: null,
   bogo_list_price: null,
   bogo_options_extra: 0,
+});
+
+// ---- NEW: BOGO fields built from API-provided prices (no calculation) ----
+
+// Fields for a selected BOGO companion. `pricing` comes from
+// getBogoCompanionPricing (bogoPricing.js).
+export const getCompanionBogoFields = (pricing, offerMeta) => ({
+  is_bogo_main: false,
+  is_bogo_free: pricing.isDiscounted,
+  offer_name: pricing.isDiscounted ? offerMeta?.offer_name || null : null,
+  bogo_offer_name: offerMeta?.offer_name || null,
+  bogo_discount_percent: Number(offerMeta?.discount) || 0, // information only
+  // difference between the two API prices, not a percentage calculation
+  bogo_discount_applied: pricing.isDiscounted
+    ? Number((pricing.delprice - pricing.price).toFixed(2))
+    : 0,
+});
+
+// Carries those fields into a freshly-built cart line.
+export const pickBogoFields = source => ({
+  is_bogo_free: !!source?.is_bogo_free,
+  offer_name: source?.is_bogo_free ? source?.offer_name || null : null,
+  bogo_offer_name: source?.bogo_offer_name || null,
+  bogo_discount_percent: Number(source?.bogo_discount_percent) || 0,
+  bogo_discount_applied: Number(source?.bogo_discount_applied) || 0,
 });
